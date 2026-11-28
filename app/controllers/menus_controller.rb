@@ -70,6 +70,7 @@ class MenusController < ApplicationController
                     *%w[total per_day per_meal per_dish].map { t("menus.report.nutrients_#{it}") } ],
           groups: helpers.menu_report_nutrient_text(@nutrient_groups)
         },
+        weight_chart: (helpers.menu_report_weight_chart_pdf(@weight_composition) if @weight_composition.any?),
         foods: {
           title: t("menus.report.foods_title"),
           header: %w[source code amount share name].map { t("menus.report.foods_#{it}") },

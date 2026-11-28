@@ -1,22 +1,30 @@
-# PDF of the menu report: the overview as label / value rows, the nutrient table grouped like the page and the
-# menu's foods. DejaVu Sans covers Cyrillic, Prawn's built-in fonts do not.
+# PDF of the menu report: the overview as label / value rows, the nutrient table grouped like the page, the weight
+# chart drawn with Prawn and the menu's foods. DejaVu Sans covers Cyrillic, Prawn's built-in fonts do not.
 class MenuReportPdf
   FONT_DIR = Rails.root.join("vendor/fonts")
   MUTED = "6C757D"
   BORDER = "DEE2E6"
   TINT = "F1F3F5"
+  TEXT = "1F2A28"
   # Column widths in shares of the page width, and the right-aligned amount columns
   NUTRIENT_WIDTHS = [ 0.4, 0.08, 0.13, 0.13, 0.13, 0.13 ].freeze
   NUTRIENT_AMOUNTS = 2..5
   FOOD_WIDTHS = [ 0.12, 0.12, 0.13, 0.13, 0.5 ].freeze
   FOOD_AMOUNTS = 2..3
+  # Weight chart in points: bar area height, room for rotated labels below it and for values above it, axis label width
+  CHART_HEIGHT = 180
+  CHART_LABELS = 90
+  CHART_TOP = 26
+  CHART_AXIS = 34
 
-  # nutrients: { title:, header:, groups: [[label, rows]] }; foods: { title:, header:, rows:, total: }; cells are text
-  def initialize(title:, rows:, nutrients:, foods:)
+  # nutrients: { title:, header:, groups: [[label, rows]] }; foods: { title:, header:, rows:, total: }; cells are text.
+  # weight_chart: MenusHelper#menu_report_weight_chart_pdf, or nil for none
+  def initialize(title:, rows:, nutrients:, foods:, weight_chart: nil)
     @title = title
     @rows = rows
     @nutrients = nutrients
     @foods = foods
+    @weight_chart = weight_chart
   end
 
   def render
@@ -31,6 +39,7 @@ class MenuReportPdf
     document.move_down 12
     overview(document)
     nutrient_table(document) if @nutrients[:groups].any?
+    weight_chart(document) if @weight_chart
     food_table(document) if @foods[:rows].any?
 
     document.render
@@ -53,6 +62,71 @@ class MenuReportPdf
           rows.map { cells(it, NUTRIENT_AMOUNTS) }
       end
       grid(document, [ header, *body ], NUTRIENT_WIDTHS)
+    end
+
+    # The weight chart drawn like the page's Chartkick chart: a bar cut at max carries «(не в масштабі)» under its value
+    def weight_chart(document)
+      chart = @weight_chart
+      document.start_new_page if document.cursor < CHART_TOP + CHART_HEIGHT + CHART_LABELS + 60
+      section_title(document, chart[:title])
+      document.text chart[:basis], size: 9, color: MUTED
+
+      bottom = document.cursor - CHART_TOP - CHART_HEIGHT
+      scale = CHART_HEIGHT / chart[:max].to_f
+      chart_grid(document, chart[:ticks], bottom, scale)
+      slot = (document.bounds.width - CHART_AXIS) / chart[:bars].size
+      chart[:bars].each_with_index do |bar, index|
+        chart_bar(document, bar, CHART_AXIS + slot * (index + 0.5), slot * 0.7, bottom, scale, chart)
+      end
+
+      document.fill_color "000000"
+      document.stroke_color "000000"
+      document.move_cursor_to bottom - CHART_LABELS
+      document.text chart[:note], size: 8, color: MUTED if chart[:note]
+    end
+
+    # Horizontal grid lines with their gram labels to the left of the bars
+    def chart_grid(document, ticks, bottom, scale)
+      document.line_width 0.5
+      document.stroke_color BORDER
+      document.fill_color MUTED
+      document.font_size(8) do
+        ticks.each do |value, label|
+          y = bottom + value * scale
+          document.stroke_horizontal_line CHART_AXIS, document.bounds.width, at: y
+          document.draw_text label, at: [ CHART_AXIS - 4 - document.width_of(label), y - 3 ]
+        end
+      end
+    end
+
+    # A bar centred on x, at most max tall, with its value above it and its label rotated 45° below the axis
+    def chart_bar(document, bar, x, width, bottom, scale, chart)
+      height = [ bar[:value], chart[:max] ].min * scale
+      corner = [ x - width / 2, bottom + height ]
+      document.transparent(0.8) do
+        document.fill_color bar[:color]
+        document.fill_rectangle corner, width, height
+      end
+      document.stroke_color bar[:color]
+      document.stroke_rectangle corner, width, height
+
+      document.font_size(7.5) do
+        document.fill_color TEXT
+        if bar[:value] > chart[:max]
+          centered_text(document, bar[:text], x, bottom + height + 12)
+          document.fill_color MUTED
+          document.font_size(6.5) { centered_text(document, chart[:off_scale], x, bottom + height + 4) }
+          document.fill_color TEXT
+        else
+          centered_text(document, bar[:text], x, bottom + height + 4)
+        end
+        top = bottom - 6
+        document.rotate(45, origin: [ x, top ]) { document.draw_text bar[:label], at: [ x - document.width_of(bar[:label]), top - 3 ] }
+      end
+    end
+
+    def centered_text(document, text, x, y)
+      document.draw_text text, at: [ x - document.width_of(text) / 2, y ]
     end
 
     def food_table(document)

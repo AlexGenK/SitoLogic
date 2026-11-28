@@ -12,6 +12,8 @@ module MenusHelper
   }.freeze
   # Top of the weight chart's axis in grams: taller bars are cut and marked «(не в масштабі)»
   WEIGHT_CHART_MAX = 140
+  # Step of the weight chart's grid lines in grams
+  WEIGHT_CHART_STEP = 20
 
   def meal_dom_id(menu, day, meal)
     dom_id(menu, "meal_#{day}_#{meal}")
@@ -154,11 +156,8 @@ module MenusHelper
 
   # Column chart of Menu#weight_composition: a bar per part, labelled «name · share %» of the sum
   def menu_report_weight_chart(composition)
-    total = composition.values.sum
-    data = composition.to_h do |key, grams|
-      label = t("menus.report.weight_label", name: t("menus.report.weight_parts.#{key}"), share: percent_share((grams * 100 / total).round(1)))
-      [ label, grams.to_f.round(1) ]
-    end
+    labels = weight_chart_labels(composition)
+    data = composition.to_h { |key, grams| [ labels[key], grams.to_f.round(1) ] }
     colors = WEIGHT_CHART_COLORS.values_at(*composition.keys)
 
     column_chart data, id: "menu_weight_chart", height: "420px", discrete: true, max: WEIGHT_CHART_MAX,
@@ -166,8 +165,33 @@ module MenusHelper
       dataset: { backgroundColor: colors.map { "#{it}cc" }, borderColor: colors, borderWidth: 1, borderRadius: 3 },
       library: {
         layout: { padding: { top: 38 } },
-        scales: { y: { ticks: { stepSize: 20, maxTicksLimit: 8 } }, x: { ticks: { minRotation: 45, maxRotation: 45, autoSkip: false } } },
+        scales: { y: { ticks: { stepSize: WEIGHT_CHART_STEP, maxTicksLimit: 8 } }, x: { ticks: { minRotation: 45, maxRotation: 45, autoSkip: false } } },
         plugins: { valueLabels: { offScale: t("menus.report.weight_off_scale") } }
       }
+  end
+
+  # The same chart for MenuReportPdf: { title:, basis:, note:, off_scale:, max:, ticks: [[grams, text]],
+  # bars: [{ label:, value:, text:, color: }] }; note is nil when no bar is cut
+  def menu_report_weight_chart_pdf(composition)
+    labels = weight_chart_labels(composition)
+    {
+      title: t("menus.report.weight_title"),
+      basis: t("menus.report.weight_basis", value: grams(composition.values.sum)),
+      note: (t("menus.report.weight_note", max: WEIGHT_CHART_MAX) if composition.values.any? { it > WEIGHT_CHART_MAX }),
+      off_scale: t("menus.report.weight_off_scale"),
+      max: WEIGHT_CHART_MAX,
+      ticks: (0..WEIGHT_CHART_MAX).step(WEIGHT_CHART_STEP).map { [ it, t("menus.report.grams", value: it) ] },
+      bars: composition.map do |key, amount|
+        { label: labels[key], value: amount.to_f, text: grams(amount.to_f.round(1)), color: WEIGHT_CHART_COLORS[key].delete_prefix("#") }
+      end
+    }
+  end
+
+  # Bar labels of the weight chart: { part => "name · share %" }, the share of the sum of all parts
+  def weight_chart_labels(composition)
+    total = composition.values.sum
+    composition.to_h do |key, amount|
+      [ key, t("menus.report.weight_label", name: t("menus.report.weight_parts.#{key}"), share: percent_share((amount * 100 / total).round(1))) ]
+    end
   end
 end
