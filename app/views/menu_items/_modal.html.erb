@@ -30,6 +30,7 @@
   <%= form_with model: [ menu, menu_item ], id: "menu_item_form",
         data: { modal_close: true, controller: "portion", portion_template_value: t(".portion"),
                 portion_share_templates_value: { energy: t("menus.macro_bar.energy"), weight: t("menus.macro_bar.weight") },
+                portion_energy_factors_value: Nutrient::ENERGY_FACTORS.slice(:protein, :fat),
                 action: "change->portion#update input->portion#update turbo:frame-load->portion#update" } do |f| %>
     <% if menu_item.new_record? %>
       <% %i[day meal position variant].each do |attribute| %><%= f.hidden_field attribute %><% end %>

@@ -19,6 +19,7 @@
   --sl-fat: #e8a317;
   --sl-carbs: #1c7ed6;
   --sl-fiber: #37b24d;
+  --sl-alcohol: #7048e8;
 
   --bs-primary: #0f766e;
   --bs-primary-rgb: 15, 118, 110;
@@ -398,6 +399,16 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 {
 .bg-fat     { background-color: var(--sl-fat) !important; }
 .bg-carbs   { background-color: var(--sl-carbs) !important; }
 .bg-fiber   { background-color: var(--sl-fiber) !important; }
+.bg-alcohol { background-color: var(--sl-alcohol) !important; }
+
+/* A colour square before a nutrient's name in a table */
+.energy-swatch {
+  display: inline-block;
+  width: .625rem;
+  height: .625rem;
+  border-radius: 2px;
+  margin-right: .5rem;
+}
 
 .text-accent { color: var(--sl-accent) !important; }
 

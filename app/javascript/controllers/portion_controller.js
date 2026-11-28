@@ -1,15 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Weights of protein, fat and carbohydrates in a split: kcal per gram for energy, 1 for weight
-const SPLIT_FACTORS = {
-  energy: { protein: 4, fat: 9, carbs: 4 },
-  weight: { protein: 1, fat: 1, carbs: 1 }
-}
-
-// Live portion summary in the menu item form: energy and macros of the chosen food for the entered weight
+// Live portion summary in the menu item form: energy and macros of the chosen food for the entered weight.
+// The energy split takes kcal per gram of protein and fat from energyFactors (Nutrient::ENERGY_FACTORS) and the
+// carbohydrates' kcal from the food's data-carbs-kcal, whose factor depends on the carbohydrate code
 export default class extends Controller {
   static targets = [ "amount", "summary", "share", "segment" ]
-  static values = { template: String, shareTemplates: Object }
+  static values = { template: String, shareTemplates: Object, energyFactors: Object }
 
   connect() {
     this.update()
@@ -26,13 +22,16 @@ export default class extends Controller {
     }
     const values = { energy: portion("energy"), protein: portion("protein"), fat: portion("fat"), carbs: portion("carbs") }
     const text = this.templateValue.replace(/%\{(\w+)\}/g, (_, key) => this.format(values[key]))
-    const shares = Object.fromEntries(Object.entries(SPLIT_FACTORS).map(([ split, factors ]) => [ split, this.shares(values, factors) ]))
+    const factors = this.energyFactorsValue
+    const shares = {
+      energy: this.shares({ protein: (values.protein ?? 0) * factors.protein, fat: (values.fat ?? 0) * factors.fat, carbs: portion("carbsKcal") ?? 0 }),
+      weight: this.shares({ protein: values.protein ?? 0, fat: values.fat ?? 0, carbs: values.carbs ?? 0 })
+    }
     this.render(text, shares)
   }
 
-  // Percent shares of the macros weighted by factors, or null when there is nothing to split
-  shares(values, factors) {
-    const parts = Object.fromEntries(Object.entries(factors).map(([ key, factor ]) => [ key, (values[key] ?? 0) * factor ]))
+  // Percent shares of the parts, or null when there is nothing to split
+  shares(parts) {
     const total = Object.values(parts).reduce((sum, part) => sum + part, 0)
     return total > 0 ? Object.fromEntries(Object.entries(parts).map(([ key, part ]) => [ key, part / total * 100 ])) : null
   }

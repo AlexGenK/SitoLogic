@@ -11,7 +11,8 @@ class Food < ApplicationRecord
   }
   scope :from_sources, ->(codes) { where(source_code: codes) }
 
-  # Per-100 g macros of the given foods: { food_id => { energy:, protein:, fat:, carbs: } }; missing values are nil
+  # Per-100 g macros of the given foods: { food_id => { energy:, protein:, fat:, carbs:, carbs_kcal: } }; carbs is the
+  # first MACROS[:carbs] value the food has, carbs_kcal its energy by Nutrient::CARB_ENERGY_FACTORS; missing values are nil
   def self.macros(ids)
     amounts = FoodNutrient.joins(:nutrient)
       .where(food_id: ids, nutrients: { code: Nutrient::MACROS.values.flatten })
@@ -21,7 +22,9 @@ class Food < ApplicationRecord
 
     ids.index_with do |id|
       values = amounts.fetch(id, {})
+      carbs_code = Nutrient::MACROS[:carbs].find { values[it] }
       Nutrient::MACROS.transform_values { |codes| values.values_at(*codes).compact.first }
+        .merge(carbs_kcal: carbs_code && values[carbs_code] * Nutrient::CARB_ENERGY_FACTORS[carbs_code])
     end
   end
 

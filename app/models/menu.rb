@@ -10,6 +10,12 @@ class Menu < ApplicationRecord
     water: "101", protein: "103", fat: "104", carbs: "105", sugars: "120", starch: "130", mono_fat: "141",
     poly_fat: "142", saturated_fat: "140", trans_fat: "143", alcohol: "106", fibre: "111"
   }.freeze
+  # Codes of alcohol and fibre for Menu#energy_sources: fibre is AOAC fibre, or Englyst NSP × NSP_TO_AOAC for a food
+  # without an AOAC value
+  ALCOHOL = "106"
+  FIBRE_AOAC = "112"
+  FIBRE_NSP = "111"
+  NSP_TO_AOAC = 1.33
 
   has_many :menu_items, dependent: :destroy
 
@@ -82,6 +88,35 @@ class Menu < ApplicationRecord
       **amounts.slice(:alcohol, :fibre)
     }
     parts.merge(other: [ total_amount / days - parts.values.sum, 0 ].max)
+  end
+
+  # Energy of the whole menu in kcal as { protein:, carbs:, fat:, alcohol:, fibre: } by Nutrient::ENERGY_FACTORS and
+  # Food.macros' carbs_kcal: a dish counts as the mean of its variants, a missing value counts as zero.
+  # Empty for an empty menu.
+  def energy_sources
+    items = menu_items.to_a
+    return {} if items.empty?
+
+    ids = items.map(&:food_id).uniq
+    macros = Food.macros(ids)
+    others = FoodNutrient.joins(:nutrient).where(food_id: ids, nutrients: { code: [ ALCOHOL, FIBRE_AOAC, FIBRE_NSP ] })
+      .pluck(:food_id, "nutrients.code", :amount)
+      .group_by(&:first).transform_values { |rows| rows.to_h { |_, code, amount| [ code, amount ] } }
+    factors = Nutrient::ENERGY_FACTORS
+    variants = dish_variant_counts(items)
+
+    energy = Hash.new(0)
+    items.each do |item|
+      share = item.amount / 100 / variants[[ item.day, item.meal, item.position ]]
+      food = macros[item.food_id]
+      other = others.fetch(item.food_id, {})
+      energy[:protein] += (food[:protein] || 0) * factors[:protein] * share
+      energy[:carbs] += (food[:carbs_kcal] || 0) * share
+      energy[:fat] += (food[:fat] || 0) * factors[:fat] * share
+      energy[:alcohol] += other.fetch(ALCOHOL, 0) * factors[:alcohol] * share
+      energy[:fibre] += (other[FIBRE_AOAC] || other.fetch(FIBRE_NSP, 0) * NSP_TO_AOAC) * factors[:fibre] * share
+    end
+    energy.to_h
   end
 
   private

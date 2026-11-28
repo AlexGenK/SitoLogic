@@ -75,4 +75,29 @@ class MenuTest < ActiveSupport::TestCase
     menus(:one).menu_items.delete_all
     assert_empty menus(:one).weight_composition
   end
+
+  test "energy_sources uses the energy factors of the split bars and falls back to NSP fibre" do
+    menu = Menu.create!(code: "E1", name: "Energy", days_count: 1, meals_per_day: 1, items_per_meal: 2, variants_per_item: 1)
+    menu.menu_items.create!(day: 1, meal: 1, position: 1, variant: 1, food: foods(:one), amount: 200)
+    menu.menu_items.create!(day: 1, meal: 1, position: 2, variant: 1, food: foods(:two), amount: 100)
+    { one: { "105" => 10, "106" => 1, "111" => 3 }, two: { "155" => 8, "111" => 3, "112" => 2 } }.each do |food, values|
+      values.each do |code, amount|
+        nutrient = Nutrient.find_by(code:) || Nutrient.create!(code:, long_name_en: code, long_name_ukr: code, med_name_ukr: code, unit: :g)
+        FoodNutrient.create!(food: foods(food), nutrient:, amount:)
+      end
+    end
+
+    energy = menu.energy_sources
+    assert_equal %i[protein carbs fat alcohol fibre], energy.keys
+    assert_in_delta 2.4, energy[:protein]    # 0.3 × 2 × 4
+    assert_in_delta 107, energy[:carbs]      # 20 × 3.75 (105) + 8 × 4 (155)
+    assert_in_delta 0, energy[:fat]
+    assert_in_delta 14, energy[:alcohol]     # 2 × 7
+    assert_in_delta 19.96, energy[:fibre]    # (6 × 1.33 + 2) × 2: NSP for one, AOAC for two
+  end
+
+  test "energy_sources is empty for an empty menu" do
+    menus(:one).menu_items.delete_all
+    assert_empty menus(:one).energy_sources
+  end
 end

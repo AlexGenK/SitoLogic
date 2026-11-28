@@ -38,6 +38,7 @@ class MenusController < ApplicationController
     @rows = helpers.menu_report_rows(@menu)
     @nutrient_groups = helpers.menu_report_nutrient_groups(@menu)
     @weight_composition = @menu.weight_composition
+    @energy = helpers.menu_report_energy(@menu)
     @foods = helpers.menu_report_foods(@menu)
 
     respond_to do |format|
@@ -71,6 +72,7 @@ class MenusController < ApplicationController
           groups: helpers.menu_report_nutrient_text(@nutrient_groups)
         },
         weight_chart: (helpers.menu_report_weight_chart_pdf(@weight_composition) if @weight_composition.any?),
+        energy: (energy_pdf if @energy),
         foods: {
           title: t("menus.report.foods_title"),
           header: %w[source code amount share name].map { t("menus.report.foods_#{it}") },
@@ -78,5 +80,17 @@ class MenusController < ApplicationController
           total: [ t("menus.report.foods_total"), "", helpers.grams(@menu.total_amount), helpers.percent_share(100), "" ]
         }
       )
+    end
+
+    def energy_pdf
+      {
+        title: t("menus.report.energy_title"),
+        basis: t("menus.report.energy_basis", value: @energy[:per_day]),
+        header: %w[source total per_day per_100g share uk_food uk_total].map { t("menus.report.energy_#{it}") },
+        rows: @energy[:rows].map { [ it[:label], *it[:cells] ] },
+        total: [ t("menus.report.energy_sum"), *@energy[:total] ],
+        bar: @energy[:rows].map { [ it[:share], MenusHelper::ENERGY_COLORS[it[:source]].last ] },
+        note: t("menus.report.energy_note")
+      }
     end
 end

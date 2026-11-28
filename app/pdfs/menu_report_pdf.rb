@@ -11,6 +11,8 @@ class MenuReportPdf
   NUTRIENT_AMOUNTS = 2..5
   FOOD_WIDTHS = [ 0.12, 0.12, 0.13, 0.13, 0.5 ].freeze
   FOOD_AMOUNTS = 2..3
+  ENERGY_WIDTHS = [ 0.22, 0.13, 0.12, 0.12, 0.13, 0.14, 0.14 ].freeze
+  ENERGY_AMOUNTS = 1..6
   # Weight chart in points: bar area height, room for rotated labels below it and for values above it, axis label width
   CHART_HEIGHT = 180
   CHART_LABELS = 90
@@ -18,13 +20,15 @@ class MenuReportPdf
   CHART_AXIS = 34
 
   # nutrients: { title:, header:, groups: [[label, rows]] }; foods: { title:, header:, rows:, total: }; cells are text.
-  # weight_chart: MenusHelper#menu_report_weight_chart_pdf, or nil for none
-  def initialize(title:, rows:, nutrients:, foods:, weight_chart: nil)
+  # weight_chart: MenusHelper#menu_report_weight_chart_pdf, or nil for none; energy: { title:, basis:, header:, rows:,
+  # total:, bar: [[percent, hex]], note: }, or nil for none
+  def initialize(title:, rows:, nutrients:, foods:, weight_chart: nil, energy: nil)
     @title = title
     @rows = rows
     @nutrients = nutrients
     @foods = foods
     @weight_chart = weight_chart
+    @energy = energy
   end
 
   def render
@@ -40,6 +44,7 @@ class MenuReportPdf
     overview(document)
     nutrient_table(document) if @nutrients[:groups].any?
     weight_chart(document) if @weight_chart
+    energy_table(document) if @energy
     food_table(document) if @foods[:rows].any?
 
     document.render
@@ -127,6 +132,29 @@ class MenuReportPdf
 
     def centered_text(document, text, x, y)
       document.draw_text text, at: [ x - document.width_of(text) / 2, y ]
+    end
+
+    # The energy split bar, then the energy sources table with its note
+    def energy_table(document)
+      section_title(document, @energy[:title])
+      document.text @energy[:basis], size: 9, color: MUTED
+      document.move_down 6
+      top = document.cursor
+      @energy[:bar].inject(0) do |x, (share, color)|
+        width = document.bounds.width * share / 100
+        document.fill_color color
+        document.fill_rectangle [ x, top ], width, 6
+        x + width
+      end
+      document.fill_color "000000"
+      document.move_down 14
+
+      header = cells(@energy[:header], ENERGY_AMOUNTS, font_style: :bold, background_color: TINT)
+      body = @energy[:rows].map { cells(it, ENERGY_AMOUNTS) }
+      total = cells(@energy[:total], ENERGY_AMOUNTS, font_style: :bold)
+      grid(document, [ header, *body, total ], ENERGY_WIDTHS)
+      document.move_down 6
+      document.text @energy[:note], size: 8, color: MUTED
     end
 
     def food_table(document)

@@ -146,7 +146,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert_select ".card-header h2", "Аналіз нутрієнтів"
     assert_select "tr.nutrient-group-header th", "Основні показники"
     assert_select "tr", text: /Вода\s+г\s+64,1\s+64,1\s+64,1\s+64,1/
-    assert_select "td", text: "Жири", count: 0
+    assert_select "table:not(#menu_energy):not(#menu_foods) td", text: "Жири", count: 0
   end
 
   test "report shows the weight chart before the foods" do
@@ -181,6 +181,22 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     menus(:one).menu_items.delete_all
     get report_menu_path(menus(:one))
     assert_select ".card-body p", "У меню ще немає продуктів."
+  end
+
+  test "report shows energy sources right before the foods" do
+    get report_menu_path(menus(:one))
+    assert_select "#menu_energy tbody tr", 5
+    assert_select "#menu_energy tbody tr:first-child td", text: "Білки"
+    assert_select "#menu_energy tfoot th", "Разом"
+    assert_select ".card-header h2" do |titles|
+      assert_equal [ "Джерела енергії", "Продукти меню" ], titles.map(&:text).last(2)
+    end
+  end
+
+  test "report says when the menu has no energy" do
+    menus(:one).menu_items.delete_all
+    get report_menu_path(menus(:one))
+    assert_select ".card-body p", "Даних про енергію в меню немає."
   end
 
   test "report downloads as a PDF" do

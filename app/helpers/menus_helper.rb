@@ -1,9 +1,4 @@
 module MenusHelper
-  # Weights of protein, fat and carbohydrates in a split: kcal per gram for energy, 1 for weight
-  SPLIT_FACTORS = {
-    energy: { protein: 4, fat: 9, carbs: 4 },
-    weight: { protein: 1, fat: 1, carbs: 1 }
-  }.freeze
   # Bar colours of the weight chart: nutrient colours of the design system; water info, alcohol violet, other secondary
   WEIGHT_CHART_COLORS = {
     water: "#1098ad", protein: "#d6336c", sugars: "#1c7ed6", starch: "#1c7ed6", other_carbs: "#1c7ed6",
@@ -14,6 +9,16 @@ module MenusHelper
   WEIGHT_CHART_MAX = 140
   # Step of the weight chart's grid lines in grams
   WEIGHT_CHART_STEP = 20
+  # Reference energy profiles of the UK population in percent: from food only, without alcohol, and from all sources
+  UK_ENERGY_PROFILES = [
+    { protein: 15, carbs: 50, fat: 35 },
+    { protein: 15, carbs: 47, fat: 33, alcohol: 5 }
+  ].freeze
+  # Colours of the energy sources: the design system's nutrient colours as a theme.css class and hex for the PDF
+  ENERGY_COLORS = {
+    protein: %w[bg-protein d6336c], carbs: %w[bg-carbs 1c7ed6], fat: %w[bg-fat e8a317],
+    alcohol: %w[bg-alcohol 7048e8], fibre: %w[bg-fiber 37b24d]
+  }.freeze
 
   def meal_dom_id(menu, day, meal)
     dom_id(menu, "meal_#{day}_#{meal}")
@@ -38,6 +43,11 @@ module MenusHelper
     number_with_precision(value, precision: 2, strip_insignificant_zeros: true, delimiter: " ")
   end
 
+  # Energy in kcal, whole by default: 12 257 · 1 751 · 118,4
+  def kcal_amount(value, precision: 0)
+    number_with_precision(value, precision:, strip_insignificant_zeros: true, delimiter: " ")
+  end
+
   # Items counted in each set of variants 1..count: variant N of every dish, or the dish's first variant
   # when it has no variant N
   def variant_choices(items, count)
@@ -47,22 +57,29 @@ module MenusHelper
 
   # Totals of a meal for each set of variants 1..count: variant N of every dish, or the dish's first
   # variant when it has no variant N. Each set is { totals:, item_ids:, fallback: [positions] };
-  # totals are energy (kcal) and macros (g)
+  # totals are energy (kcal), macros (g) and the carbohydrates' energy carbs_kcal (kcal)
   def meal_variant_sets(items, count)
     macros = Food.macros(items.map(&:food_id).uniq)
 
     variant_choices(items, count).map.with_index(1) do |chosen, variant|
       {
-        totals: Nutrient::MACROS.keys.index_with { |key| chosen.sum { (macros.dig(it.food_id, key) || 0) * it.amount / 100 } },
+        totals: [ *Nutrient::MACROS.keys, :carbs_kcal ].index_with { |key| chosen.sum { (macros.dig(it.food_id, key) || 0) * it.amount / 100 } },
         item_ids: chosen.map(&:id),
         fallback: chosen.reject { it.variant == variant }.map(&:position)
       }
     end
   end
 
-  # Shares of protein, fat and carbohydrates in percent, by energy or by weight; empty when there is none
+  # Shares of protein, fat and carbohydrates in percent, by energy (Nutrient::ENERGY_FACTORS, carbohydrates by their
+  # carbs_kcal) or by weight; empty when there is none
   def macro_split(totals, by: :energy)
-    parts = SPLIT_FACTORS.fetch(by).to_h { |key, factor| [ key, totals[key] * factor ] }
+    parts =
+      if by == :energy
+        { protein: totals[:protein] * Nutrient::ENERGY_FACTORS[:protein], fat: totals[:fat] * Nutrient::ENERGY_FACTORS[:fat],
+          carbs: totals[:carbs_kcal] }
+      else
+        totals.slice(:protein, :fat, :carbs)
+      end
     sum = parts.values.sum
     sum.zero? ? {} : parts.transform_values { (it * 100 / sum).round(1) }
   end
@@ -152,6 +169,31 @@ module MenusHelper
     total = menu.total_amount
     menu.food_amounts.map { |food, amount| [ food, amount, amount * 100 / total ] }
       .sort_by { |food, _, share| [ share, food.name_ukr ] }
+  end
+
+  # Energy sources of the menu report as text, or nil when the menu has no energy:
+  # { per_day:, rows: [{ source:, label:, share:, cells: }], total: cells }. cells are kcal in all, per filled day,
+  # per 100 g of total_amount, percent of the total and the two UK profiles ("" where a profile has no value)
+  def menu_report_energy(menu)
+    sources = menu.energy_sources
+    total = sources.values.sum
+    return if total.zero?
+
+    days = menu.filled_counts[:days]
+    weight = menu.total_amount
+    cells = lambda do |kcal, uk|
+      [ kcal_amount(kcal), kcal_amount(kcal / days), kcal_amount(kcal * 100 / weight, precision: 1),
+        percent_share((kcal * 100 / total).round(1)), *uk.map { it ? percent_share(it) : "" } ]
+    end
+
+    {
+      per_day: kcal_amount(total / days),
+      rows: sources.map do |source, kcal|
+        { source:, label: t("menus.report.energy_sources.#{source}"), share: (kcal * 100 / total).round(1),
+          cells: cells.(kcal, UK_ENERGY_PROFILES.map { it[source] }) }
+      end,
+      total: cells.(total, [ 100, 100 ])
+    }
   end
 
   # Column chart of Menu#weight_composition: a bar per part, labelled «name · share %» of the sum

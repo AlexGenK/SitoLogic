@@ -33,6 +33,11 @@ class Nutrient < ApplicationRecord
   # carbohydrates fall back from 105 (available, monosaccharide equivalent) to 155 (available, by weight)
   # and then to 156 (by difference)
   MACROS = { energy: %w[107], protein: %w[103], fat: %w[104], carbs: %w[105 155 156] }.freeze
+  # kcal per gram of the energy sources (protein, fat, alcohol, fibre)
+  ENERGY_FACTORS = { protein: 4, fat: 9, alcohol: 7, fibre: 2 }.freeze
+  # kcal per gram of carbohydrates by the MACROS[:carbs] code a food has: 3.75 for monosaccharide equivalents (105),
+  # 4 by weight (155) and by difference (156)
+  CARB_ENERGY_FACTORS = { "105" => 3.75, "155" => 4, "156" => 4 }.freeze
 
   has_many :food_nutrients, dependent: :restrict_with_error
   has_many :foods, through: :food_nutrients

@@ -87,6 +87,61 @@
   </div>
 
   <div class="card mt-4">
+    <div class="card-header d-flex align-items-baseline gap-2">
+      <h2 class="h5 mb-0"><%= t(".energy_title") %></h2>
+      <% if @energy %>
+        <span class="text-body-secondary small ms-auto"><%= t(".energy_basis", value: @energy[:per_day]) %></span>
+      <% end %>
+    </div>
+    <% if @energy.nil? %>
+      <div class="card-body">
+        <p class="text-body-secondary mb-0"><%= t(".no_energy") %></p>
+      </div>
+    <% else %>
+      <div class="card-body pb-2">
+        <div class="progress-stacked" style="height: .5rem">
+          <% @energy[:rows].each do |row| %>
+            <div class="progress" role="progressbar" aria-label="<%= row[:label] %>" style="width: <%= row[:share] %>%">
+              <div class="progress-bar <%= MenusHelper::ENERGY_COLORS[row[:source]].first %>"></div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table id="menu_energy" class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col"><%= t(".energy_source") %></th>
+              <% %w[total per_day per_100g share uk_food uk_total].each do |key| %>
+                <th scope="col" class="num"><%= t(".energy_#{key}") %></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <% @energy[:rows].each do |row| %>
+              <tr>
+                <td><span class="energy-swatch <%= MenusHelper::ENERGY_COLORS[row[:source]].first %>" aria-hidden="true"></span><%= row[:label] %></td>
+                <% row[:cells].each_with_index do |cell, index| %>
+                  <%= tag.td cell, class: [ "num", { "text-body-secondary": index >= 4 } ] %>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+          <tfoot>
+            <tr class="fw-semibold">
+              <th scope="row"><%= t(".energy_sum") %></th>
+              <% @energy[:total].each do |cell| %>
+                <td class="num"><%= cell %></td>
+              <% end %>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="card-footer text-body-secondary small"><%= t(".energy_note") %></div>
+    <% end %>
+  </div>
+
+  <div class="card mt-4">
     <div class="card-header">
       <h2 class="h5 mb-0"><%= t(".foods_title") %></h2>
     </div>

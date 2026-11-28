@@ -47,10 +47,12 @@ Fixed for charts, progress bars and markers. Text next to them keeps the normal 
 | Fat | Жири | `#e8a317` | `.bg-fat`, `.text-fat` |
 | Carbohydrates | Вуглеводи | `#1c7ed6` | `.bg-carbs`, `.text-carbs` |
 | Fibre | Клітковина | `#37b24d` | `.bg-fiber`, `.text-fiber` |
+| Alcohol | Алкоголь | `#7048e8` | `.bg-alcohol` |
 | Energy | Енергія, ккал | `primary` or neutral | |
 
 Macronutrient split bars come in pairs, each with a label line above it: the energy share
-(4 / 9 / 4 kcal per gram, «Частка енергії: Б 19 % · Ж 41 % · В 40 %») and the weight share
+(protein 4 and fat 9 kcal per gram, carbohydrates 3.75 for available carbohydrate `105` or 4 for `155` / `156`,
+`Nutrient::ENERGY_FACTORS` / `CARB_ENERGY_FACTORS`; «Частка енергії: Б 19 % · Ж 41 % · В 40 %») and the weight share
 («Частка маси: Б 25 % · Ж 24 % · В 52 %»). Shares are rounded to whole percent. Markup of one bar:
 
 ```erb
@@ -158,6 +160,7 @@ A balance ring: a primary ring with one accent segment (a balanced plate / nutri
   Below the overview, a «Аналіз нутрієнтів» card holds the menu's nutrient table, grouped like the day table (`table table-sm table-hover`, `tr.nutrient-group-header`): Нутрієнт, Одиниця, Усього (semibold), На день, На прийом їжі, На страву. A dish counts as the mean of its variants; the averages are over the filled days, meals and dishes. The PDF repeats it after the overview with the header row on every page.
   Then a «Вміст поживних речовин за вагою» card: a Chartkick column chart (420px) of what the mean daily weight is made of — water first, then protein, sugars, starch, unidentified carbohydrates, the four fat fractions, unidentified fats, alcohol, fibre, other. Bars use the nutrient colours (carbohydrates blue, fats yellow), water `info`, alcohol `#7048e8`, other `secondary`; each is labelled «назва · частка %» and carries its value above it. The y axis stops at 140 g; a taller bar is cut and its value gets a muted second line «(не в масштабі)», with a note under the chart. The basis «г на день · разом N г» sits at the right of the header. The PDF draws the same chart with Prawn
 (vector, before the foods table): grid every 20 g, bars at 80 % opacity, labels rotated 45°, the note only when a bar is cut.
+  Then a «Джерела енергії» card: a stacked split bar (`progress-stacked`, nutrient colours) over a `table table-sm table-hover` — Енергія з (a colour square `.energy-swatch` before the name), Усього, ккал, На день, На 100 г, Частка, %, and the UK reference profiles «UK, їжа, %» / «UK, усього, %» in muted text; a `fw-semibold` «Разом» row in `tfoot` and the UK note in the card footer. All five sources are shown, zeros included. Energy is protein, fat and carbohydrates as in the split bars, alcohol × 7 and fibre × 2 kcal/g (AOAC fibre, or NSP × 1.33 without it). «N ккал на день» sits at the right of the header. The PDF repeats it before the foods table.
   Last, a «Продукти меню» card: one row per food (Джерело, Код as `.code`, «Вага, г», «Частка, %», Назва linked to the food), by share ascending, with a `fw-semibold` «Разом» row in `tfoot`. A food's weight is the plain sum of its cells, every variant included; its share is of the overview's total (a dish counts as the mean of its variants), so the shares add up to more than 100 when dishes have several variants. «Разом» shows the overview's total and 100. The PDF repeats it last.
 - Multi-value filters: a `dropdown` with checkboxes in the filter row (`data-bs-auto-close="outside"`), the number of selected values in a soft badge on the button, applied by the form's submit button. A filter with default values (from the settings) always sends an empty value too, so unchecking everything means «all», not «defaults».
 - Grouped reference lists (a food's nutrients): a card at most 800px tall (`.nutrient-card`). The group nav (`nav nav-pills flex-column` in a `col-lg-3` column, hidden below `lg`) stays in place; the table scrolls inside its own column with a sticky header and one tinted group row (`tr.nutrient-group-header`) per group. The `scrollspy` Stimulus controller highlights the group at the top of the table and scrolls the table, not the page, to a clicked group. The basis («Вміст на 100 г продукту») is stated in the card header. Zero amounts are never shown.

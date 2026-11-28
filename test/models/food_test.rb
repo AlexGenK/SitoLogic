@@ -74,5 +74,14 @@ class FoodTest < ActiveSupport::TestCase
     foods(:one).food_nutrients.create!(nutrient: by_difference, amount: 14)
 
     assert_equal 12.5, Food.macros([ foods(:one).id ])[foods(:one).id][:carbs]
+    assert_equal 50, Food.macros([ foods(:one).id ])[foods(:one).id][:carbs_kcal]   # 12.5 × 4 for 155
+  end
+
+  test "macros give carbohydrate energy at 3.75 kcal for the monosaccharide equivalent" do
+    available = Nutrient.create!(code: "105", long_name_en: "Available Carbohydrate (mse)",
+      med_name_ukr: "Вуглеводи", long_name_ukr: "Засвоювані вуглеводи", unit: :g)
+    foods(:one).food_nutrients.create!(nutrient: available, amount: 20)
+    assert_equal 75, Food.macros([ foods(:one).id ])[foods(:one).id][:carbs_kcal]
+    assert_nil Food.macros([ foods(:two).id ])[foods(:two).id][:carbs_kcal]
   end
 end
