@@ -37,6 +37,7 @@ class MenusController < ApplicationController
   def report
     @rows = helpers.menu_report_rows(@menu)
     @nutrient_groups = helpers.menu_report_nutrient_groups(@menu)
+    @weight_composition = @menu.weight_composition
     @foods = helpers.menu_report_foods(@menu)
 
     respond_to do |format|

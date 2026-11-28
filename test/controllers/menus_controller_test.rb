@@ -149,6 +149,15 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert_select "td", text: "Жири", count: 0
   end
 
+  test "report shows the weight chart before the foods" do
+    get report_menu_path(menus(:one))
+    assert_select ".card-header h2", "Вміст поживних речовин за вагою"
+    assert_select "#menu_weight_chart"
+    assert_select ".card-header h2" do |titles|
+      assert_equal "Продукти меню", titles.map(&:text).last
+    end
+  end
+
   test "report says when the menu has no nutrient data" do
     menus(:one).menu_items.delete_all
     get report_menu_path(menus(:one))

@@ -68,6 +68,25 @@
   </div>
 
   <div class="card mt-4">
+    <div class="card-header d-flex align-items-baseline gap-2">
+      <h2 class="h5 mb-0"><%= t(".weight_title") %></h2>
+      <% if @weight_composition.any? %>
+        <span class="text-body-secondary small ms-auto"><%= t(".weight_basis", value: grams(@weight_composition.values.sum)) %></span>
+      <% end %>
+    </div>
+    <div class="card-body">
+      <% if @weight_composition.empty? %>
+        <p class="text-body-secondary mb-0"><%= t(".no_weight") %></p>
+      <% else %>
+        <%= menu_report_weight_chart(@weight_composition) %>
+        <% if @weight_composition.values.any? { it > MenusHelper::WEIGHT_CHART_MAX } %>
+          <p class="text-body-secondary small mb-0 mt-2"><%= t(".weight_note", max: MenusHelper::WEIGHT_CHART_MAX) %></p>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card mt-4">
     <div class="card-header">
       <h2 class="h5 mb-0"><%= t(".foods_title") %></h2>
     </div>

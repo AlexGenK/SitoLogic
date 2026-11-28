@@ -2,3 +2,6 @@
 import "@hotwired/turbo-rails"
 import "controllers"
 import "bootstrap"
+import "chartkick"
+import "Chart.bundle"
+import "chart_value_labels"

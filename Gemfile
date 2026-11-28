@@ -21,6 +21,7 @@ gem "pagy", "~> 43.8"
 # PDF generation (menu report) [https://github.com/prawnpdf/prawn]
 gem "prawn", "~> 2.5"
 gem "prawn-table", "~> 0.2"
+gem "chartkick", "~> 5.3"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"

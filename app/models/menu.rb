@@ -5,6 +5,11 @@ class Menu < ApplicationRecord
     items_per_meal: :position,
     variants_per_item: :variant
   }.freeze
+  # Codes of the nutrients Menu#weight_composition is built from
+  WEIGHT_NUTRIENTS = {
+    water: "101", protein: "103", fat: "104", carbs: "105", sugars: "120", starch: "130", mono_fat: "141",
+    poly_fat: "142", saturated_fat: "140", trans_fat: "143", alcohol: "106", fibre: "111"
+  }.freeze
 
   has_many :menu_items, dependent: :destroy
 
@@ -54,6 +59,29 @@ class Menu < ApplicationRecord
   def food_amounts
     amounts = menu_items.group(:food_id).sum(:amount)
     Food.where(id: amounts.keys).index_with { amounts[it.id] }
+  end
+
+  # What the mean daily weight is made of, as { part => grams } in chart order. Sugars and starch are converted from
+  # monosaccharide equivalents to weight (÷ 1.05, ÷ 1.1); unidentified carbohydrates and fats are the rest of available
+  # carbohydrates (105) and fat (104); other is the rest of the weight. Negative rests count as zero. Empty for an empty menu.
+  def weight_composition
+    days = filled_counts[:days]
+    return {} if days.zero?
+
+    totals = nutrient_totals.to_h { |nutrient, amount| [ nutrient.code, amount / days ] }
+    amounts = WEIGHT_NUTRIENTS.transform_values { totals.fetch(it, 0) }
+    sugars = amounts[:sugars] / 1.05
+    starch = amounts[:starch] / 1.1
+    fats = amounts.values_at(:mono_fat, :poly_fat, :saturated_fat, :trans_fat)
+
+    parts = {
+      water: amounts[:water], protein: amounts[:protein], sugars:, starch:,
+      other_carbs: [ amounts[:carbs] - sugars - starch, 0 ].max,
+      **amounts.slice(:mono_fat, :poly_fat, :saturated_fat, :trans_fat),
+      other_fat: [ amounts[:fat] - fats.sum, 0 ].max,
+      **amounts.slice(:alcohol, :fibre)
+    }
+    parts.merge(other: [ total_amount / days - parts.values.sum, 0 ].max)
   end
 
   private

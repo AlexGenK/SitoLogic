@@ -52,4 +52,27 @@ class MenuTest < ActiveSupport::TestCase
     assert_equal 200, amounts[foods(:one)]   # 150 + 50
     assert_equal 100, amounts[foods(:two)]
   end
+
+  test "weight_composition splits the daily weight and converts sugars and starch to weight" do
+    menu = Menu.create!(code: "W1", name: "Weight", days_count: 1, meals_per_day: 1, items_per_meal: 1, variants_per_item: 1)
+    menu.menu_items.create!(day: 1, meal: 1, position: 1, variant: 1, food: foods(:one), amount: 200)
+    { "105" => 10, "120" => 5.25, "130" => 2.75 }.each do |code, amount|
+      nutrient = Nutrient.create!(code:, long_name_en: code, long_name_ukr: code, med_name_ukr: code, unit: :g)
+      FoodNutrient.create!(food: foods(:one), nutrient:, amount:)
+    end
+
+    parts = menu.weight_composition
+    assert_equal MenusHelper::WEIGHT_CHART_COLORS.keys, parts.keys
+    assert_in_delta 171, parts[:water]        # 85.5 × 2
+    assert_in_delta 10, parts[:sugars]        # 10.5 ÷ 1.05
+    assert_in_delta 5, parts[:starch]         # 5.5 ÷ 1.1
+    assert_in_delta 5, parts[:other_carbs]    # 20 − 10 − 5
+    assert_in_delta 8.4, parts[:other]        # 200 − 171 − 0.6 − 20
+    assert_in_delta 200, parts.values.sum
+  end
+
+  test "weight_composition is empty for an empty menu" do
+    menus(:one).menu_items.delete_all
+    assert_empty menus(:one).weight_composition
+  end
 end

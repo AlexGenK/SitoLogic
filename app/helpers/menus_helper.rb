@@ -4,6 +4,14 @@ module MenusHelper
     energy: { protein: 4, fat: 9, carbs: 4 },
     weight: { protein: 1, fat: 1, carbs: 1 }
   }.freeze
+  # Bar colours of the weight chart: nutrient colours of the design system; water info, alcohol violet, other secondary
+  WEIGHT_CHART_COLORS = {
+    water: "#1098ad", protein: "#d6336c", sugars: "#1c7ed6", starch: "#1c7ed6", other_carbs: "#1c7ed6",
+    mono_fat: "#e8a317", poly_fat: "#e8a317", saturated_fat: "#e8a317", trans_fat: "#e8a317", other_fat: "#e8a317",
+    alcohol: "#7048e8", fibre: "#37b24d", other: "#5f6b68"
+  }.freeze
+  # Top of the weight chart's axis in grams: taller bars are cut and marked «(не в масштабі)»
+  WEIGHT_CHART_MAX = 140
 
   def meal_dom_id(menu, day, meal)
     dom_id(menu, "meal_#{day}_#{meal}")
@@ -142,5 +150,24 @@ module MenusHelper
     total = menu.total_amount
     menu.food_amounts.map { |food, amount| [ food, amount, amount * 100 / total ] }
       .sort_by { |food, _, share| [ share, food.name_ukr ] }
+  end
+
+  # Column chart of Menu#weight_composition: a bar per part, labelled «name · share %» of the sum
+  def menu_report_weight_chart(composition)
+    total = composition.values.sum
+    data = composition.to_h do |key, grams|
+      label = t("menus.report.weight_label", name: t("menus.report.weight_parts.#{key}"), share: percent_share((grams * 100 / total).round(1)))
+      [ label, grams.to_f.round(1) ]
+    end
+    colors = WEIGHT_CHART_COLORS.values_at(*composition.keys)
+
+    column_chart data, id: "menu_weight_chart", height: "420px", discrete: true, max: WEIGHT_CHART_MAX,
+      suffix: " г", thousands: " ", decimal: ",", round: 1, zeros: true,
+      dataset: { backgroundColor: colors.map { "#{it}cc" }, borderColor: colors, borderWidth: 1, borderRadius: 3 },
+      library: {
+        layout: { padding: { top: 38 } },
+        scales: { y: { ticks: { stepSize: 20, maxTicksLimit: 8 } }, x: { ticks: { minRotation: 45, maxRotation: 45, autoSkip: false } } },
+        plugins: { valueLabels: { offScale: t("menus.report.weight_off_scale") } }
+      }
   end
 end
