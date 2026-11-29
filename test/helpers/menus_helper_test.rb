@@ -36,4 +36,21 @@ class MenusHelperTest < ActionView::TestCase
     menus(:one).menu_items.delete_all
     assert_nil menu_report_energy(menus(:one))
   end
+
+  test "menu_report_energy_chart gives data, a grouped legend and slices" do
+    chart = menu_report_energy_chart(menus(:one))
+    assert_equal "Внесок нутрієнтів в енергію", chart[:title]
+    assert_equal "2 ккал на день · з 150 г продуктів", chart[:basis]
+    assert_equal "1 день · 1 прийом їжі · 1 страва · 1 продукт", chart[:footer]
+    assert_equal 100.0, chart[:data]["Білки"]
+    assert_equal({ label: "Вуглеводи", text: "0 %" }, chart[:legend].find { it[:color].nil? })
+    assert_equal 11, chart[:slices].size
+    assert_in_delta 1, chart[:slices].sum { it[:fraction] }
+    assert_equal [ "Алкоголь", "Харчові волокна" ], chart[:legend].select { it[:separate] }.pluck(:label)
+  end
+
+  test "menu_report_energy_chart is nil without energy" do
+    menus(:one).menu_items.delete_all
+    assert_nil menu_report_energy_chart(menus(:one))
+  end
 end

@@ -39,6 +39,7 @@ class MenusController < ApplicationController
     @nutrient_groups = helpers.menu_report_nutrient_groups(@menu)
     @weight_composition = @menu.weight_composition
     @energy = helpers.menu_report_energy(@menu)
+    @energy_chart = helpers.menu_report_energy_chart(@menu)
     @foods = helpers.menu_report_foods(@menu)
 
     respond_to do |format|
@@ -73,6 +74,7 @@ class MenusController < ApplicationController
         },
         weight_chart: (helpers.menu_report_weight_chart_pdf(@weight_composition) if @weight_composition.any?),
         energy: (energy_pdf if @energy),
+        energy_chart: @energy_chart,
         foods: {
           title: t("menus.report.foods_title"),
           header: %w[source code amount share name].map { t("menus.report.foods_#{it}") },

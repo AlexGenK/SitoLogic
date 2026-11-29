@@ -252,6 +252,9 @@ uk:
         fat: "Жири"
         alcohol: "Алкоголь"
         fibre: "Харчові волокна"
+      energy_chart_title: "Внесок нутрієнтів в енергію"
+      energy_chart_basis: "%{kcal} ккал на день · з %{grams} г продуктів"
+      energy_chart_share: "%{value} %"
       foods_title: "Продукти меню"
       foods_source: "Джерело"
       foods_code: "Код"
@@ -280,6 +283,11 @@ uk:
         few: "%{count} варіанти"
         many: "%{count} варіантів"
         other: "%{count} варіанта"
+      items:
+        one: "%{count} продукт"
+        few: "%{count} продукти"
+        many: "%{count} продуктів"
+        other: "%{count} продукту"
     create:
       created: "Меню створено."
     update:

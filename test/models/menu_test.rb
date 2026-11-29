@@ -100,4 +100,28 @@ class MenuTest < ActiveSupport::TestCase
     menus(:one).menu_items.delete_all
     assert_empty menus(:one).energy_sources
   end
+
+  test "energy_composition splits carbohydrates and fats so groups add up to energy_sources" do
+    menu = Menu.create!(code: "E2", name: "Energy", days_count: 1, meals_per_day: 1, items_per_meal: 1, variants_per_item: 1)
+    menu.menu_items.create!(day: 1, meal: 1, position: 1, variant: 1, food: foods(:one), amount: 100)
+    food_nutrients(:fat).update!(amount: 10)
+    { "105" => 10, "120" => 4, "130" => 5, "140" => 4, "141" => 3 }.each do |code, amount|
+      nutrient = Nutrient.create!(code:, long_name_en: code, long_name_ukr: code, med_name_ukr: code, unit: :g)
+      FoodNutrient.create!(food: foods(:one), nutrient:, amount:)
+    end
+
+    parts = menu.energy_composition
+    assert_equal MenusHelper::ENERGY_CHART_COLORS.keys, parts.keys
+    assert_in_delta 15, parts[:sugars]           # 4 × 3.75
+    assert_in_delta 18.75, parts[:starch]        # 5 × 3.75
+    assert_in_delta 3.75, parts[:other_carbs]    # 37.5 − 15 − 18.75
+    assert_in_delta 36, parts[:saturated_fat]    # 4 × 9
+    assert_in_delta 27, parts[:other_fat]        # 90 − 36 − 27
+    assert_in_delta menu.energy_sources.values.sum, parts.values.sum
+  end
+
+  test "energy_composition is empty for an empty menu" do
+    menus(:one).menu_items.delete_all
+    assert_empty menus(:one).energy_composition
+  end
 end

@@ -19,6 +19,18 @@ module MenusHelper
     protein: %w[bg-protein d6336c], carbs: %w[bg-carbs 1c7ed6], fat: %w[bg-fat e8a317],
     alcohol: %w[bg-alcohol 7048e8], fibre: %w[bg-fiber 37b24d]
   }.freeze
+  # Slice colours of the energy chart: the group's nutrient colour for its main part, lighter or darker for the others
+  ENERGY_CHART_COLORS = {
+    protein: "#d6336c", sugars: "#1c7ed6", starch: "#74b3ec", other_carbs: "#b9d8f5",
+    mono_fat: "#e8a317", poly_fat: "#f0c25e", saturated_fat: "#c98a0f", trans_fat: "#a86f05", other_fat: "#f6dca0",
+    alcohol: "#7048e8", fibre: "#37b24d"
+  }.freeze
+  # Legend groups of the energy chart in Menu#energy_composition order; a group of several parts gets a header with
+  # the group's share
+  ENERGY_CHART_GROUPS = {
+    protein: %i[protein], carbs: %i[sugars starch other_carbs],
+    fat: %i[mono_fat poly_fat saturated_fat trans_fat other_fat], alcohol: %i[alcohol], fibre: %i[fibre]
+  }.freeze
 
   def meal_dom_id(menu, day, meal)
     dom_id(menu, "meal_#{day}_#{meal}")
@@ -194,6 +206,43 @@ module MenusHelper
       end,
       total: cells.(total, [ 100, 100 ])
     }
+  end
+
+  # The energy chart of the menu report, or nil when the menu has no energy: { title:, basis:, footer:,
+  # data: { label => percent }, colors:, legend: [{ label:, text:, color:, separate: }], slices: [{ fraction:, color: }] };
+  # a legend row without a colour is a group header, separate marks a one-part group after the first (alcohol, fibre)
+  # that starts with the same gap as a header. Shares are of the energy sources' total, so a group's share is its row
+  # in the energy sources table
+  def menu_report_energy_chart(menu)
+    parts = menu.energy_composition
+    total = parts.values.sum
+    return if total.zero?
+
+    counts = menu.filled_counts
+    share = ->(kcal) { t("menus.report.energy_chart_share", value: percent_share((kcal * 100 / total).round(1))) }
+    labels = parts.keys.index_with { t("menus.report.weight_parts.#{it}") }
+
+    {
+      title: t("menus.report.energy_chart_title"),
+      basis: t("menus.report.energy_chart_basis", kcal: kcal_amount(total / counts[:days]), grams: grams(menu.average_daily_amount)),
+      footer: [ t("menus.report.days", count: counts[:days]), t("menus.report.meals", count: counts[:meals]),
+                t("menus.report.dishes", count: counts[:dishes]), t("menus.report.items", count: menu.menu_items.count) ].join(" · "),
+      data: parts.to_h { |key, kcal| [ labels[key], (kcal * 100 / total).to_f.round(1) ] },
+      colors: ENERGY_CHART_COLORS.values_at(*parts.keys),
+      legend: ENERGY_CHART_GROUPS.each_with_index.flat_map do |(group, keys), index|
+        rows = keys.map { { label: labels[it], text: share.(parts[it]), color: ENERGY_CHART_COLORS[it] } }
+        next [ { label: t("menus.report.energy_sources.#{group}"), text: share.(keys.sum { parts[it] }) }, *rows ] if keys.many?
+
+        rows.map { it.merge(separate: index.positive?) }
+      end,
+      slices: parts.map { |key, kcal| { fraction: (kcal / total).to_f, color: ENERGY_CHART_COLORS[key].delete_prefix("#") } }
+    }
+  end
+
+  # Chartkick pie of menu_report_energy_chart; the legend is drawn next to it in HTML
+  def menu_report_energy_pie(chart)
+    pie_chart chart[:data], id: "menu_energy_chart", height: "320px", legend: false, colors: chart[:colors],
+      suffix: " %", decimal: ",", round: 1, dataset: { borderColor: "#ffffff", borderWidth: 1 }
   end
 
   # Column chart of Menu#weight_composition: a bar per part, labelled «name · share %» of the sum

@@ -141,6 +141,35 @@
     <% end %>
   </div>
 
+  <% if @energy_chart %>
+    <div class="card mt-4">
+      <div class="card-header d-flex align-items-baseline gap-2">
+        <h2 class="h5 mb-0"><%= @energy_chart[:title] %></h2>
+        <span class="text-body-secondary small ms-auto"><%= @energy_chart[:basis] %></span>
+      </div>
+      <div class="card-body">
+        <div class="row g-4 align-items-center">
+          <div class="col-md-7"><%= menu_report_energy_pie(@energy_chart) %></div>
+          <div class="col-md-5">
+            <ul id="menu_energy_legend" class="list-unstyled small mb-0">
+              <% @energy_chart[:legend].each do |row| %>
+                <% if row[:color] %>
+                  <li class="d-flex align-items-center <%= row[:separate] ? "pt-3 pb-1" : "py-1" %>">
+                    <span class="energy-swatch" style="background-color: <%= row[:color] %>" aria-hidden="true"></span>
+                    <%= row[:label] %><span class="num text-body-secondary ms-auto"><%= row[:text] %></span>
+                  </li>
+                <% else %>
+                  <li class="d-flex fw-semibold text-body-secondary pt-3"><%= row[:label] %><span class="num ms-auto"><%= row[:text] %></span></li>
+                <% end %>
+              <% end %>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer text-body-secondary small"><%= @energy_chart[:footer] %></div>
+    </div>
+  <% end %>
+
   <div class="card mt-4">
     <div class="card-header">
       <h2 class="h5 mb-0"><%= t(".foods_title") %></h2>

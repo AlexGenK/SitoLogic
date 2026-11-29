@@ -119,6 +119,26 @@ class Menu < ApplicationRecord
     energy.to_h
   end
 
+  # What the menu's energy (Menu#energy_sources) is made of, as { part => kcal } in chart order: sugars and starch at
+  # the 105 carbohydrate factor (they are monosaccharide equivalents too), the four fat fractions at the fat factor;
+  # unidentified carbohydrates and fats are the rest of their source, so each group adds up to its energy_sources
+  # row (a negative rest counts as zero). Empty for an empty menu.
+  def energy_composition
+    sources = energy_sources
+    return {} if sources.empty?
+
+    totals = nutrient_totals.to_h { |nutrient, amount| [ nutrient.code, amount ] }
+    kcal = ->(part, factor) { totals.fetch(WEIGHT_NUTRIENTS[part], 0) * factor }
+    carbs = %i[sugars starch].index_with { kcal.(it, Nutrient::CARB_ENERGY_FACTORS["105"]) }
+    fats = %i[mono_fat poly_fat saturated_fat trans_fat].index_with { kcal.(it, Nutrient::ENERGY_FACTORS[:fat]) }
+
+    {
+      protein: sources[:protein], **carbs, other_carbs: [ sources[:carbs] - carbs.values.sum, 0 ].max,
+      **fats, other_fat: [ sources[:fat] - fats.values.sum, 0 ].max,
+      alcohol: sources[:alcohol], fibre: sources[:fibre]
+    }
+  end
+
   private
     # Number of variants of each dish: { [day, meal, position] => count }
     def dish_variant_counts(items)

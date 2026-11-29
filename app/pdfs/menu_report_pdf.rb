@@ -18,17 +18,20 @@ class MenuReportPdf
   CHART_LABELS = 90
   CHART_TOP = 26
   CHART_AXIS = 34
+  # Energy pie radius in points
+  PIE_RADIUS = 85
 
   # nutrients: { title:, header:, groups: [[label, rows]] }; foods: { title:, header:, rows:, total: }; cells are text.
   # weight_chart: MenusHelper#menu_report_weight_chart_pdf, or nil for none; energy: { title:, basis:, header:, rows:,
-  # total:, bar: [[percent, hex]], note: }, or nil for none
-  def initialize(title:, rows:, nutrients:, foods:, weight_chart: nil, energy: nil)
+  # total:, bar: [[percent, hex]], note: }, or nil for none; energy_chart: MenusHelper#menu_report_energy_chart, or nil
+  def initialize(title:, rows:, nutrients:, foods:, weight_chart: nil, energy: nil, energy_chart: nil)
     @title = title
     @rows = rows
     @nutrients = nutrients
     @foods = foods
     @weight_chart = weight_chart
     @energy = energy
+    @energy_chart = energy_chart
   end
 
   def render
@@ -45,6 +48,7 @@ class MenuReportPdf
     nutrient_table(document) if @nutrients[:groups].any?
     weight_chart(document) if @weight_chart
     energy_table(document) if @energy
+    energy_chart(document) if @energy_chart
     food_table(document) if @foods[:rows].any?
 
     document.render
@@ -155,6 +159,63 @@ class MenuReportPdf
       grid(document, [ header, *body, total ], ENERGY_WIDTHS)
       document.move_down 6
       document.text @energy[:note], size: 8, color: MUTED
+    end
+
+    # The energy pie with its legend on the right: slices clockwise from the top, group headers in muted bold
+    def energy_chart(document)
+      chart = @energy_chart
+      document.start_new_page if document.cursor < PIE_RADIUS * 2 + 90
+      section_title(document, chart[:title])
+      document.text chart[:basis], size: 9, color: MUTED
+      document.move_down 10
+
+      top = document.cursor
+      center = [ PIE_RADIUS, top - PIE_RADIUS ]
+      chart[:slices].inject(0.0) do |from, slice|
+        to = from + slice[:fraction] * 360
+        pie_slice(document, center, from, to, slice[:color]) if to > from
+        to
+      end
+      energy_legend(document, chart[:legend], PIE_RADIUS * 2 + 40, top)
+
+      document.fill_color "000000"
+      document.stroke_color "000000"
+      document.move_cursor_to top - PIE_RADIUS * 2 - 12
+      document.text chart[:footer], size: 8, color: MUTED
+    end
+
+    # A slice between two angles in degrees, clockwise from the top, as a polygon along the arc with a white edge
+    def pie_slice(document, center, from, to, color)
+      steps = [ ((to - from) / 2).ceil, 1 ].max
+      arc = (0..steps).map do |step|
+        angle = (from + (to - from) * step / steps) * Math::PI / 180
+        [ center[0] + PIE_RADIUS * Math.sin(angle), center[1] + PIE_RADIUS * Math.cos(angle) ]
+      end
+      document.fill_color color
+      document.fill_polygon(center, *arc)
+      document.line_width 0.75
+      document.stroke_color "FFFFFF"
+      document.stroke_polygon(center, *arc)
+    end
+
+    def energy_legend(document, rows, left, top)
+      width = document.bounds.width - left
+      document.bounding_box([ left, top ], width:) do
+        rows.each do |row|
+          document.move_down 4 if row[:color].nil? || row[:separate]
+          y = document.cursor
+          if row[:color]
+            document.fill_color row[:color].delete_prefix("#")
+            document.fill_rectangle [ 0, y - 1 ], 7, 7
+          end
+          document.fill_color row[:color] ? TEXT : MUTED
+          document.font_size(8.5) do
+            document.draw_text row[:label], at: [ 12, y - 7 ], style: row[:color] ? :normal : :bold
+            document.draw_text row[:text], at: [ width - document.width_of(row[:text]), y - 7 ]
+          end
+          document.move_down 12
+        end
+      end
     end
 
     def food_table(document)
