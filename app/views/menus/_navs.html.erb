@@ -6,7 +6,7 @@
     <h1 class="h3 mb-0"><%= @menu.name %></h1>
     <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis code"><%= @menu.code %></span>
     <%= link_to edit_menu_path(@menu), class: "btn btn-outline-secondary ms-auto" do %>
-      <i class="bi bi-pencil" aria-hidden="true"></i> <%= t(".edit") %>
+      <i class="bi bi-pencil" aria-hidden="true"></i>
     <% end %>
   </div>
 
@@ -18,11 +18,18 @@
                 class: ["nav-link", { active: day == @day }], aria: { current: ("page" if day == @day) } %>
         </li>
       <% end %>
+      <li class="vr mx-2 ms-auto" aria-hidden="true"></li>
       <li class="nav-item">
-        <%= link_to t(".report"), report_menu_path(@menu), class: ["nav-link", { active: action_name == 'report' }] %>
+        <%= link_to report_menu_path(@menu), class: ["nav-link", { active: action_name == "report" }],
+              aria: { current: ("page" if action_name == "report") } do %>
+          <i class="bi bi-bar-chart" aria-hidden="true"></i> <%= t(".report") %>
+        <% end %>
       </li>
       <li class="nav-item">
-        <%= link_to t(".grid"), grid_menu_path(@menu), class: ["nav-link", { active: action_name == 'grid' }] %>
+        <%= link_to grid_menu_path(@menu), class: ["nav-link", { active: action_name == "grid" }],
+              aria: { current: ("page" if action_name == "grid") } do %>
+          <i class="bi bi-table" aria-hidden="true"></i> <%= t(".grid") %>
+        <% end %>
       </li>
     </ul>
   </nav>
