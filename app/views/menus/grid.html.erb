@@ -8,6 +8,11 @@
     <div class="card-header d-flex flex-wrap align-items-center gap-2">
       <h2 class="h5 mb-0"><%= t(".title") %></h2>
       <span class="text-body-secondary small ms-auto"><%= t(".basis") %></span>
+      <% if @grid[:rows].any? %>
+        <%= link_to grid_menu_path(@menu, format: :csv), class: "btn btn-outline-secondary btn-sm", data: { turbo: false } do %>
+          <i class="bi bi-filetype-csv" aria-hidden="true"></i> <%= t(".download_csv") %>
+        <% end %>
+      <% end %>
     </div>
     <% if @grid[:rows].empty? %>
       <div class="card-body">

@@ -302,6 +302,7 @@ uk:
       amount: "Вага, г"
       total: "Разом"
       empty: "У меню ще немає продуктів."
+      download_csv: "Завантажити CSV"
     create:
       created: "Меню створено."
     update:

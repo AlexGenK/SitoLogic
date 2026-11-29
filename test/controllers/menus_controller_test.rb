@@ -230,6 +230,24 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert_select "#menu_grid tfoot td", text: "0,45"                       # protein
   end
 
+  test "grid downloads as a CSV for Excel" do
+    get grid_menu_path(menus(:one))
+    assert_select ".card-header a.btn[href=?]", grid_menu_path(menus(:one), format: :csv), text: /Завантажити CSV/
+
+    get grid_menu_path(menus(:one), format: :csv)
+    assert_response :success
+    assert_equal "text/csv", response.media_type
+    assert_includes response.headers["Content-Disposition"], 'attachment; filename="menu-M1-grid.csv"'
+    body = response.body.force_encoding("UTF-8")
+    assert body.start_with?("﻿")
+    rows = CSV.parse(body.delete_prefix("﻿"), col_sep: ";")
+    assert_equal [ "День", "Прийом", "Страва", "Варіант" ], rows.first.first(4)
+    assert_equal [ "7", "1", "1", "1", "USD", "09003", "A", "Яблуко", "150" ], rows.second.first(9)
+    assert_includes rows.second, "1983000"
+    assert_includes rows.second, "128,25"
+    assert_equal [ "Разом", nil, nil, nil, nil, nil, nil, nil, "150" ], rows.last.first(9)
+  end
+
   test "grid says when the menu has no foods" do
     menus(:one).menu_items.delete_all
     get grid_menu_path(menus(:one))

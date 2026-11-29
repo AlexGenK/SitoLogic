@@ -1,3 +1,5 @@
+require "csv"
+
 module MenusHelper
   # Bar colours of the weight chart: nutrient colours of the design system; water info, alcohol violet, other secondary
   WEIGHT_CHART_COLORS = {
@@ -163,6 +165,25 @@ module MenusHelper
   # Nutrient amounts of the menu table with at most two decimals: 1 983 000 · 128,25 · 0,45
   def menu_grid_amount(value)
     number_with_precision(value, precision: 2, strip_insignificant_zeros: true, delimiter: " ")
+  end
+
+  # The menu table as CSV for Excel: «;» between fields, decimal commas without thousands delimiters,
+  # UTF-8 with a BOM; the same columns and rows as the page, then the totals
+  def menu_grid_csv(grid)
+    number = ->(value, precision) { number_with_precision(value, precision:, strip_insignificant_zeros: true, delimiter: "") if value }
+    labels = %w[day meal dish variant source code group name amount].map { t("menus.grid.#{it}") }
+
+    "﻿" + CSV.generate(col_sep: ";") do |csv|
+      csv << [ *labels, *grid[:nutrients].map { menu_grid_nutrient_label(it) } ]
+      grid[:rows].each do |item, amounts|
+        food = item.food
+        csv << [ item.day, item.meal, item.position, item.variant, food.source_code, food.code, food.group_code,
+                 food.name_ukr.presence || food.name_en, number.(item.amount, 1),
+                 *grid[:nutrients].map { number.(amounts[it], 2) } ]
+      end
+      csv << [ t("menus.grid.total"), *Array.new(7), number.(grid[:rows].sum { it.first.amount }, 1),
+               *grid[:nutrients].map { number.(grid[:totals][it], 2) } ]
+    end
   end
 
   # Rows of the menu report as { key => value } in display order; the label of a row is t("menus.report.<key>")

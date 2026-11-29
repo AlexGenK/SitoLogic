@@ -175,6 +175,9 @@ A balance ring: a primary ring with one accent segment (a balanced plate / nutri
   nutrient that some cell has, «Назва, од.» with the full name in `title`, not split into groups. Amounts are in the
   cell's portion, with at most two decimals (`menu_grid_amount`); an empty cell means none. A `fw-semibold` «Разом» row in `tfoot` is the plain sum of all rows,
   every variant included. The table scrolls in its own pane (75vh) with a sticky header and totals; no column is fixed.
+  A «Завантажити CSV» button (`btn btn-outline-secondary btn-sm`, `bi-filetype-csv`, `data-turbo="false"`) sits at the
+  right of the header when the menu has foods. The CSV is for Excel: «;» between fields, decimal commas without
+  thousands delimiters, UTF-8 with a BOM; the same columns and rows, then «Разом».
 - Menus and diets are cards: day → meals → dishes. A menu day shows the meal cards in one column (`col-lg-8`) and,
   on the right (`col-lg-4`, sticky under the navbar), the summed nutrients of the chosen meal for the variant set its
   card shows; «Нутрієнти ›» in a card header chooses the meal, the chosen card has a primary border. A sum that only

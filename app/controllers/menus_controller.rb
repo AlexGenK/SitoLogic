@@ -52,6 +52,14 @@ class MenusController < ApplicationController
 
   def grid
     @grid = helpers.menu_grid(@menu)
+
+    respond_to do |format|
+      format.html
+      format.csv do
+        send_data helpers.menu_grid_csv(@grid), filename: "menu-#{@menu.code}-grid.csv",
+          type: "text/csv; charset=utf-8", disposition: "attachment"
+      end
+    end
   end
 
   private

@@ -21,6 +21,8 @@ gem "pagy", "~> 43.8"
 # PDF generation (menu report) [https://github.com/prawnpdf/prawn]
 gem "prawn", "~> 2.5"
 gem "prawn-table", "~> 0.2"
+# CSV export (menu table); no longer a default gem since Ruby 3.4
+gem "csv"
 gem "chartkick", "~> 5.3"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
