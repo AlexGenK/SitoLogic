@@ -385,6 +385,44 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 {
   font-weight: 600;
 }
 
+/* Menu table: a row per filled cell with vertical rules; the header and totals stay in view */
+.menu-grid-pane {
+  max-height: 75vh;
+  overflow: auto;
+}
+
+.menu-grid {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.menu-grid th,
+.menu-grid td {
+  white-space: nowrap;
+  border-right: var(--bs-border-width) solid var(--bs-border-color);
+}
+
+.menu-grid tr > :last-child { border-right: 0; }
+
+.menu-grid thead th { position: sticky; top: 0; z-index: 2; }
+
+.menu-grid tfoot > tr > * {
+  --bs-table-bg: var(--sl-surface-muted);
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  border-bottom: 0;
+}
+
+/* The food's name is shown in full and wraps */
+.menu-grid .menu-grid-name {
+  white-space: normal;
+  min-width: 15rem;
+}
+
+/* A stronger rule between the food and its nutrients */
+.menu-grid .menu-grid-split { border-right: 2px solid var(--bs-secondary-border-subtle); }
+
 .text-pre-line {
   white-space: pre-line;
 }

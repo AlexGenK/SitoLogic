@@ -51,6 +51,7 @@ class MenusController < ApplicationController
   end
 
   def grid
+    @grid = helpers.menu_grid(@menu)
   end
 
   private

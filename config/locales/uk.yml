@@ -288,6 +288,20 @@ uk:
         few: "%{count} продукти"
         many: "%{count} продуктів"
         other: "%{count} продукту"
+    grid:
+      title: "Продукти й нутрієнти меню"
+      basis: "Вміст у порції продукту"
+      day: "День"
+      meal: "Прийом"
+      dish: "Страва"
+      variant: "Варіант"
+      source: "Джерело"
+      code: "Код"
+      group: "Група"
+      name: "Назва"
+      amount: "Вага, г"
+      total: "Разом"
+      empty: "У меню ще немає продуктів."
     create:
       created: "Меню створено."
     update:

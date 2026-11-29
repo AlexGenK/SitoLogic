@@ -210,4 +210,30 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert response.body.start_with?("%PDF")
     assert_includes response.headers["Content-Disposition"], 'attachment; filename="menu-M1-report.pdf"'
   end
+
+  test "grid lists a row per cell with nutrients in the portion and a totals row" do
+    menus(:one).menu_items.create!(day: 7, meal: 1, position: 1, variant: 2, food: foods(:two), amount: 100)
+    get grid_menu_path(menus(:one))
+    assert_response :success
+    assert_select ".nav-pills .nav-link.active", /Таблиця/
+    assert_select "#menu_grid thead th", 13   # 9 fixed columns and water, protein, retinol, sialic acid; fat is zero
+    assert_select "#menu_grid thead th", { text: "Жири, г", count: 0 }
+    assert_select "#menu_grid thead th[title=?]", "N-ацетилнейрамінова кислота", text: "Сіалова кислота, г"
+    assert_select "#menu_grid tbody tr", 2
+    assert_select "#menu_grid tbody tr:first-child td", text: "128,25"      # water: 85,5 × 150 / 100
+    assert_select "#menu_grid tbody tr:first-child td", text: "1 983 000"   # retinol
+    assert_select "#menu_grid tbody tr:first-child td a[href=?]", food_path(foods(:one)), text: "09003"
+    assert_select "#menu_grid tbody tr:first-child td.menu-grid-name", "Яблуко"
+    assert_select "#menu_grid tbody tr:last-child td:empty", 5              # banana: no group, no nutrients
+    assert_select "#menu_grid tfoot th", "Разом"
+    assert_select "#menu_grid tfoot td", text: "250"
+    assert_select "#menu_grid tfoot td", text: "0,45"                       # protein
+  end
+
+  test "grid says when the menu has no foods" do
+    menus(:one).menu_items.delete_all
+    get grid_menu_path(menus(:one))
+    assert_select ".card-body p", "У меню ще немає продуктів."
+    assert_select "#menu_grid", 0
+  end
 end

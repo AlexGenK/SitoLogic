@@ -4,6 +4,57 @@
 
   <%= render 'navs' %>
 
-  <div>Hello Grid!</div>
-  
+  <div class="card">
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+      <h2 class="h5 mb-0"><%= t(".title") %></h2>
+      <span class="text-body-secondary small ms-auto"><%= t(".basis") %></span>
+    </div>
+    <% if @grid[:rows].empty? %>
+      <div class="card-body">
+        <p class="text-body-secondary mb-0"><%= t(".empty") %></p>
+      </div>
+    <% else %>
+      <div class="menu-grid-pane">
+        <table id="menu_grid" class="table table-sm table-hover align-middle mb-0 menu-grid">
+          <thead>
+            <tr>
+              <% %w[day meal dish variant source code group name amount].each.with_index(1) do |key, column| %>
+                <%= tag.th t(".#{key}"), scope: "col", class: { num: column.in?([ 1, 2, 3, 4, 9 ]), "menu-grid-split": column == 9 } %>
+              <% end %>
+              <% @grid[:nutrients].each do |nutrient| %>
+                <%= tag.th menu_grid_nutrient_label(nutrient), scope: "col", class: "num", title: nutrient.display_name %>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <% @grid[:rows].each do |item, amounts| %>
+              <tr>
+                <td class="num"><%= item.day %></td>
+                <td class="num"><%= item.meal %></td>
+                <td class="num"><%= item.position %></td>
+                <td class="num"><%= item.variant %></td>
+                <td class="code"><%= item.food.source_code %></td>
+                <td class="code"><%= link_to item.food.code, food_path(item.food), title: item.food.name_ukr.presence || item.food.name_en %></td>
+                <td class="code"><%= item.food.group_code %></td>
+                <td class="menu-grid-name"><%= item.food.name_ukr.presence || item.food.name_en %></td>
+                <td class="num menu-grid-split"><%= grams(item.amount) %></td>
+                <% @grid[:nutrients].each do |nutrient| %>
+                  <%= tag.td (menu_grid_amount(amounts[nutrient]) if amounts[nutrient]), class: "num" %>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+          <tfoot>
+            <tr class="fw-semibold">
+              <th scope="row" colspan="8"><%= t(".total") %></th>
+              <td class="num menu-grid-split"><%= grams(@grid[:rows].sum { it.first.amount }) %></td>
+              <% @grid[:nutrients].each do |nutrient| %>
+                <td class="num"><%= menu_grid_amount(@grid[:totals][nutrient]) %></td>
+              <% end %>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    <% end %>
+  </div>
 </div>

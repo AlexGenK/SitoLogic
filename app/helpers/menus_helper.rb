@@ -138,6 +138,33 @@ module MenusHelper
       .sort_by { |group, _| Nutrient.groups.keys.index(group) || Nutrient.groups.size }
   end
 
+  # The menu table: { rows: [[item, { nutrient => amount }]], nutrients: [nutrient], totals: { nutrient => amount } }.
+  # A row per filled cell by day, meal, dish and variant; amounts are in the cell's portion (per 100 g × weight / 100).
+  # Only nutrients that some cell has a non-zero amount of get a column, in Nutrient::GROUPS order, then by id.
+  # The totals are the plain sum of the rows, every variant included.
+  def menu_grid(menu)
+    items = menu.menu_items.includes(:food).order(:day, :meal, :position, :variant).to_a
+    rows_by_food = FoodNutrient.where(food_id: items.map(&:food_id).uniq).where.not(amount: 0)
+      .includes(:nutrient).group_by(&:food_id)
+
+    rows = items.map do |item|
+      [ item, rows_by_food.fetch(item.food_id, []).to_h { [ it.nutrient, it.amount * item.amount / 100 ] } ]
+    end
+    nutrients = group_nutrient_rows(rows.flat_map { it.last.keys }.uniq.map { [ it ] }).flat_map { |_, group| group.map(&:first) }
+
+    { rows:, nutrients:, totals: nutrients.index_with { |nutrient| rows.sum { it.last[nutrient] || 0 } } }
+  end
+
+  # Column header of a nutrient in the menu table: «Білки, г»
+  def menu_grid_nutrient_label(nutrient)
+    [ nutrient.med_name_ukr.presence || nutrient.display_name, nutrient.unit_ukr ].compact.join(", ")
+  end
+
+  # Nutrient amounts of the menu table with at most two decimals: 1 983 000 · 128,25 · 0,45
+  def menu_grid_amount(value)
+    number_with_precision(value, precision: 2, strip_insignificant_zeros: true, delimiter: " ")
+  end
+
   # Rows of the menu report as { key => value } in display order; the label of a row is t("menus.report.<key>")
   def menu_report_rows(menu)
     total = menu.total_amount
