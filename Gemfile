@@ -15,7 +15,7 @@ gem "turbo-rails"
 # Hotwire's modest JavaScript framework [https://stimulus.hotwired.dev]
 gem "stimulus-rails"
 # Ukrainian translations for validation messages, dates and numbers [https://github.com/svenfuchs/rails-i18n]
-gem "rails-i18n", "~> 8.0"
+gem "rails-i18n", "~> 8.1"
 # Pagination [https://github.com/ddnexus/pagy]
 gem "pagy", "~> 43.8"
 # PDF generation (menu report) [https://github.com/prawnpdf/prawn]
