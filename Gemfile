@@ -17,7 +17,7 @@ gem "stimulus-rails"
 # Ukrainian translations for validation messages, dates and numbers [https://github.com/svenfuchs/rails-i18n]
 gem "rails-i18n", "~> 8.0"
 # Pagination [https://github.com/ddnexus/pagy]
-gem "pagy", "~> 43.8"
+gem "pagy", "~> 43.9"
 # PDF generation (menu report) [https://github.com/prawnpdf/prawn]
 gem "prawn", "~> 2.5"
 gem "prawn-table", "~> 0.2"
